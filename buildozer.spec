@@ -13,9 +13,8 @@ requirements = python3,kivy,numpy,pillow,requests,certifi,urllib3,charset-normal
 orientation = portrait
 fullscreen = 0
 
-android.permissions = INTERNET,ACCESS_NETWORK_STATE,READ_EXTERNAL_STORAGE,WRITE_EXTERNAL_STORAGE,READ_MEDIA_IMAGES,MANAGE_EXTERNAL_STORAGE
+android.permissions = INTERNET,ACCESS_NETWORK_STATE,READ_EXTERNAL_STORAGE,WRITE_EXTERNAL_STORAGE,READ_MEDIA_IMAGES
 
-# 关键：强制使用 GitHub 运行器自带 SDK，并锁定稳定版本
 android.sdk_path = /usr/local/lib/android/sdk
 android.ndk = 25b
 android.ndk_path = /usr/local/lib/android/sdk/ndk/25.2.9519653
@@ -24,6 +23,7 @@ android.api = 34
 android.minapi = 24
 android.build_tools_version = 34.0.0
 android.accept_sdk_license = True
+android.skip_update = True
 
 android.archs = arm64-v8a
 android.allow_backup = True
