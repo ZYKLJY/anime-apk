@@ -776,13 +776,21 @@ class AnimeDrawerMobile(BoxLayout):
 class AnimeDrawerApp(App):
     def build(self):
         if HAS_ANDROID:
-            request_permissions([
-                Permission.INTERNET,
-                Permission.ACCESS_NETWORK_STATE,
-                Permission.READ_EXTERNAL_STORAGE,
-                Permission.WRITE_EXTERNAL_STORAGE,
-                Permission.READ_MEDIA_IMAGES,
-            ])
+            perms = []
+            for name in (
+                "INTERNET",
+                "ACCESS_NETWORK_STATE",
+                "READ_EXTERNAL_STORAGE",
+                "WRITE_EXTERNAL_STORAGE",
+                "READ_MEDIA_IMAGES",
+                "MANAGE_EXTERNAL_STORAGE",
+            ):
+                if hasattr(Permission, name):
+                    perms.append(getattr(Permission, name))
+            try:
+                request_permissions(perms)
+            except Exception:
+                pass
         return AnimeDrawerMobile()
 
 
