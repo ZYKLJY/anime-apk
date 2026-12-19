@@ -13,12 +13,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Update Docker
+        run: |
+          sudo apt-get update
+          sudo apt-get install --only-upgrade docker-ce docker-ce-cli containerd.io
+
+      - name: Pull stable Buildozer image
+        run: docker pull kivy/buildozer:stable
+
       - name: Build with Buildozer
         uses: ArtemSBulgakov/buildozer-action@v1
         id: buildozer
         with:
           workdir: .
           buildozer_version: stable
+          image: kivy/buildozer:stable
+          pull_image: false
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
