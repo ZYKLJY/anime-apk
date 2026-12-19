@@ -7,8 +7,6 @@ import urllib.parse
 
 from kivy.app import App
 from kivy.clock import Clock
-from kivy.core.text import LabelBase
-from kivy.core.image import Image as CoreImage
 from kivy.graphics.texture import Texture
 from kivy.metrics import dp
 from kivy.uix.boxlayout import BoxLayout
@@ -23,7 +21,7 @@ from kivy.uix.textinput import TextInput
 
 import numpy as np
 import cv2
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw
 
 try:
     import requests
@@ -55,10 +53,18 @@ QUALITY_PRESETS = {
 }
 
 
+def get_user_dir():
+    app = App.get_running_app()
+    if app is not None:
+        return app.user_data_dir
+    return os.path.expanduser("~")
+
+
 def get_public_dir(sub="AnimeDrawer"):
     candidates = [
         f"/storage/emulated/0/Pictures/{sub}",
         f"/sdcard/Pictures/{sub}",
+        f"/storage/emulated/0/Download/{sub}",
     ]
     for d in candidates:
         try:
@@ -70,7 +76,7 @@ def get_public_dir(sub="AnimeDrawer"):
             return d
         except Exception:
             continue
-    fallback = os.path.join(App.get_running_app().user_data_dir, sub)
+    fallback = os.path.join(get_user_dir(), sub)
     os.makedirs(fallback, exist_ok=True)
     return fallback
 
@@ -167,21 +173,20 @@ class AnimeDrawerMobile(BoxLayout):
     def __init__(self, **kwargs):
         super().__init__(orientation="vertical", padding=dp(8), spacing=dp(6), **kwargs)
 
-        self.images_dir = os.path.join(App.get_running_app().user_data_dir, "images")
+        ud = get_user_dir()
+        self.images_dir = os.path.join(ud, "images")
         os.makedirs(self.images_dir, exist_ok=True)
         self.public_dir = get_public_dir()
-        self.net_dir = os.path.join(App.get_running_app().user_data_dir, "net_images")
+        self.net_dir = os.path.join(ud, "net_images")
         os.makedirs(self.net_dir, exist_ok=True)
 
         self.image_paths = []
         self.selected_path = None
 
-        # 当前任务
         self.is_drawing = False
         self.cancelled = False
         self.event_draw = None
 
-        self.current_img_path = None
         self.current_quality = "高品质"
         self.current_mode = "两个都要"
         self.bg_hex = "#1A0710"
@@ -204,7 +209,6 @@ class AnimeDrawerMobile(BoxLayout):
         self.refresh_images()
 
     def _build_ui(self):
-        # 顶部标题
         title = Label(
             text="动漫线稿填充绘制器 APK版",
             size_hint=(1, None), height=dp(36),
@@ -212,7 +216,6 @@ class AnimeDrawerMobile(BoxLayout):
         )
         self.add_widget(title)
 
-        # 控制区
         ctrl = BoxLayout(size_hint=(1, None), height=dp(44), spacing=dp(6))
         self.mode_spinner = Spinner(
             text="两个都要",
@@ -228,7 +231,6 @@ class AnimeDrawerMobile(BoxLayout):
         ctrl.add_widget(self.quality_spinner)
         self.add_widget(ctrl)
 
-        # 文件与联网按钮
         btn_row = BoxLayout(size_hint=(1, None), height=dp(44), spacing=dp(6))
         btn_pick = Button(text="从手机选图")
         btn_pick.bind(on_release=self.open_filechooser)
@@ -241,8 +243,7 @@ class AnimeDrawerMobile(BoxLayout):
         btn_row.add_widget(btn_refresh)
         self.add_widget(btn_row)
 
-        # 图片列表
-        list_scroll = ScrollView(size_hint=(1, 0.28))
+        list_scroll = ScrollView(size_hint=(1, 0.25))
         self.list_box = BoxLayout(
             orientation="vertical", size_hint_y=None, spacing=dp(4)
         )
@@ -250,11 +251,9 @@ class AnimeDrawerMobile(BoxLayout):
         list_scroll.add_widget(self.list_box)
         self.add_widget(list_scroll)
 
-        # 预览画布
-        self.preview = KivyImage(size_hint=(1, 0.5))
+        self.preview = KivyImage(size_hint=(1, 0.52))
         self.add_widget(self.preview)
 
-        # 底部按钮
         bottom = BoxLayout(size_hint=(1, None), height=dp(48), spacing=dp(6))
         self.btn_draw = Button(text="开始绘制")
         self.btn_draw.bind(on_release=self.start_draw)
@@ -267,7 +266,6 @@ class AnimeDrawerMobile(BoxLayout):
         bottom.add_widget(self.btn_share)
         self.add_widget(bottom)
 
-        # 状态栏
         self.status = Label(
             text="请选择图片", size_hint=(1, None), height=dp(30),
             font_size=dp(12), color=(0.8, 0.8, 0.8, 1)
@@ -275,8 +273,7 @@ class AnimeDrawerMobile(BoxLayout):
         self.add_widget(self.status)
 
     def scan_dirs(self):
-        dirs = [self.images_dir, self.public_dir, self.net_dir]
-        return dirs
+        return [self.images_dir, self.public_dir, self.net_dir]
 
     def refresh_images(self):
         self.list_box.clear_widgets()
@@ -346,7 +343,6 @@ class AnimeDrawerMobile(BoxLayout):
         content.add_widget(btns)
         popup.open()
 
-    # ==================== 联网拉图 ====================
     def open_net_popup(self):
         if requests is None:
             self.status.text = "缺少 requests"
@@ -477,7 +473,6 @@ class AnimeDrawerMobile(BoxLayout):
         content.add_widget(btns)
         popup.open()
 
-    # ==================== 绘制 ====================
     def start_draw(self, *_):
         if self.is_drawing:
             return
@@ -510,7 +505,7 @@ class AnimeDrawerMobile(BoxLayout):
             tw = int(round(orig_w * scale))
             th = int(round(orig_h * scale))
 
-            proc_cap = 1400
+            proc_cap = 1200
             proc_scale = min(1.0, proc_cap / max(tw, th))
             W_proc = max(1, int(round(tw * proc_scale)))
             H_proc = max(1, int(round(th * proc_scale)))
@@ -584,7 +579,6 @@ class AnimeDrawerMobile(BoxLayout):
                 self.W_target, self.H_target = tw, th
                 self.W_proc, self.H_proc = W_proc, H_proc
 
-                # 显示画布不超过手机宽度
                 disp_scale = min(1.0, 900 / max(tw, th))
                 self.W_disp = max(200, int(round(tw * disp_scale)))
                 self.H_disp = max(200, int(round(th * disp_scale)))
@@ -605,6 +599,7 @@ class AnimeDrawerMobile(BoxLayout):
                     "RGB", (self.W_disp, self.H_disp), self.bg_hex
                 )
                 self.disp_draw = ImageDraw.Draw(self.disp_pil)
+                self.texture = None
                 self._update_preview_texture()
 
                 self.status.text = (
@@ -753,7 +748,9 @@ class AnimeDrawerMobile(BoxLayout):
                     url = r.text.strip()
 
                     def show(_dt):
-                        content = BoxLayout(orientation="vertical", padding=dp(8), spacing=dp(8))
+                        content = BoxLayout(
+                            orientation="vertical", padding=dp(8), spacing=dp(8)
+                        )
                         ti = TextInput(text=url, readonly=True)
                         content.add_widget(ti)
                         popup = Popup(
@@ -784,6 +781,7 @@ class AnimeDrawerApp(App):
                 Permission.ACCESS_NETWORK_STATE,
                 Permission.READ_EXTERNAL_STORAGE,
                 Permission.WRITE_EXTERNAL_STORAGE,
+                Permission.READ_MEDIA_IMAGES,
             ])
         return AnimeDrawerMobile()
 
