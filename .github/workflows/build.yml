@@ -13,26 +13,47 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Update Docker
+      - name: Build APK inside Ubuntu 22.04 container
         run: |
-          sudo apt-get update
-          sudo apt-get install --only-upgrade docker-ce docker-ce-cli containerd.io
+          docker run --rm \
+            -v ${{ github.workspace }}:/workspace \
+            -w /workspace \
+            ubuntu:22.04 \
+            bash -c '
+              set -euo pipefail
 
-      - name: Pull stable Buildozer image
-        run: docker pull kivy/buildozer:stable
+              apt-get update
+              DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+                build-essential \
+                git \
+                zip \
+                unzip \
+                openjdk-17-jdk \
+                autoconf \
+                automake \
+                libtool \
+                pkg-config \
+                zlib1g-dev \
+                libncurses5-dev \
+                libncursesw5-dev \
+                libtinfo5 \
+                cmake \
+                libffi-dev \
+                libssl-dev \
+                libltdl-dev \
+                python3-pip \
+                python3-dev \
+                python3-setuptools
 
-      - name: Build with Buildozer
-        uses: ArtemSBulgakov/buildozer-action@v1
-        id: buildozer
-        with:
-          workdir: .
-          buildozer_version: stable
-          image: kivy/buildozer:stable
-          pull_image: false
+              python3 -m pip install --upgrade pip
+              python3 -m pip install "cython==0.29.36" buildozer
+
+              buildozer android debug
+            '
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: animedrawer-apk
-          path: ${{ steps.buildozer.outputs.filename }}
+          path: bin/*.apk
           if-no-files-found: error
