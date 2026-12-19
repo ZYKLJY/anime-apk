@@ -8,13 +8,16 @@ source.include_exts = py,png,jpg,jpeg,webp
 
 version = 1.0.0
 
-requirements = python3,kivy,numpy,pillow,requests,certifi,urllib3,charset-normalizer,idna,opencv,android
+# 关键：使用官方 OpenCV recipe，并锁定兼容的 NumPy 版本
+requirements = python3,kivy,numpy==1.26.5,pillow,requests,certifi,urllib3,charset-normalizer,idna,opencv,android
 
 orientation = portrait
 fullscreen = 0
 
 android.permissions = INTERNET,ACCESS_NETWORK_STATE,READ_EXTERNAL_STORAGE,WRITE_EXTERNAL_STORAGE,READ_MEDIA_IMAGES
 
+# 关键：固定使用 NDK 25c，这是编译 OpenCV 最稳定的版本
+android.ndk = 25c
 android.api = 34
 android.minapi = 24
 android.build_tools_version = 34.0.0
