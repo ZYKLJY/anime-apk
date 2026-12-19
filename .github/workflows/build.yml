@@ -24,29 +24,28 @@ jobs:
 
               apt-get update
               DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
-                build-essential \
-                git \
-                zip \
-                unzip \
-                openjdk-17-jdk \
-                autoconf \
-                automake \
-                libtool \
-                pkg-config \
-                zlib1g-dev \
-                libncurses5-dev \
-                libncursesw5-dev \
-                libtinfo5 \
-                cmake \
-                libffi-dev \
-                libssl-dev \
-                libltdl-dev \
-                python3-pip \
-                python3-dev \
-                python3-setuptools
+                build-essential git zip unzip openjdk-17-jdk \
+                autoconf automake libtool pkg-config \
+                zlib1g-dev libncurses5-dev libncursesw5-dev \
+                libtinfo5 cmake libffi-dev libssl-dev libltdl-dev \
+                python3-pip python3-dev python3-setuptools
 
               python3 -m pip install --upgrade pip
               python3 -m pip install "cython==0.29.36" buildozer
+
+              # 关键：清理所有旧的构建缓存，避免残留的错误产物干扰
+              rm -rf ~/.buildozer/android/platform/build-*
+              rm -rf ~/.buildozer/android/platform/buildozer
+              rm -rf ~/.buildozer/android/packages
+              rm -rf ~/.buildozer/android/platform/android-sdk
+              rm -rf ~/.buildozer/android/platform/android-ndk-r25c
+
+              # 关键：显式导出 NDK 路径，确保 Buildozer 使用正确的 NDK 版本
+              export ANDROID_NDK_HOME=/root/.buildozer/android/platform/android-ndk-r25c
+              export ANDROID_NDK_ROOT=$ANDROID_NDK_HOME
+
+              # 关键：强制清理 Gradle 缓存
+              rm -rf ~/.gradle/caches
 
               buildozer android debug
             '
@@ -57,3 +56,11 @@ jobs:
           name: animedrawer-apk
           path: bin/*.apk
           if-no-files-found: error
+
+      - name: Upload Build Log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: buildozer-log
+          path: build.log
+          if-no-files-found: ignore
