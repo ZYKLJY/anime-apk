@@ -783,7 +783,6 @@ class AnimeDrawerApp(App):
                 "READ_EXTERNAL_STORAGE",
                 "WRITE_EXTERNAL_STORAGE",
                 "READ_MEDIA_IMAGES",
-                "MANAGE_EXTERNAL_STORAGE",
             ):
                 if hasattr(Permission, name):
                     perms.append(getattr(Permission, name))
